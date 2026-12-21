@@ -5,6 +5,11 @@ template name: HOME
  * @更新日付	2025.03.25
  *
  */
+// メインと施工事例で共用する Slick はトップで一度だけ読み込む。
+$hublog_slick_base = get_stylesheet_directory_uri() . '/js/slick/';
+wp_enqueue_style( 'hublog-child-slick', $hublog_slick_base . 'slick.css', array(), null, 'screen' );
+wp_enqueue_style( 'hublog-child-slick-theme', $hublog_slick_base . 'slick-theme.css', array( 'hublog-child-slick' ), null, 'screen' );
+wp_enqueue_script( 'hublog-child-slick', $hublog_slick_base . 'slick.min.js', array( 'jquery' ), null, array( 'strategy' => 'defer', 'in_footer' => false ) );
 get_header();
 ?>
 <script>
@@ -52,6 +57,21 @@ $('.posts .post.style-voice').addClass('col-12 col-sm-6 col-lg-4');
 }
 </style>
 
+<?php
+// メイン画像より下の添付画像に限定し、明示された優先度とプラグインの指定を尊重する。
+$hublog_lower_images = static function ( $attr ) {
+    if ( isset( $attr['data-src'] ) || isset( $attr['data-lazy-src'] ) || isset( $attr['data-skip-lazy'] )
+        || false !== strpos( $attr['class'] ?? '', 'skip-lazy' )
+        || 'high' === ( $attr['fetchpriority'] ?? '' )
+        || ( isset( $attr['loading'] ) && 'lazy' !== $attr['loading'] ) ) {
+        return $attr;
+    }
+    $attr['loading'] = 'lazy';
+    $attr['fetchpriority'] = $attr['fetchpriority'] ?? 'low';
+    return $attr;
+};
+add_filter( 'wp_get_attachment_image_attributes', $hublog_lower_images, 99 );
+?>
 <!--▼▼▼コンセプト▼▼▼-->
 <section id="home-concept" class="py-5 px-3 px-xl-0 mx-fit">
   <div class="inbox wrapper text-center pb-5 mt-5">
@@ -256,7 +276,7 @@ $('.posts .post.style-voice').addClass('col-12 col-sm-6 col-lg-4');
         <a class="to_index staff" href="/about/staff">More</a> </header>
       <div class="flexbox pb-4">
         <?php get_template_part('loop-authors'); ?>
-        <div class="staff-list d-none"> <a class="w100" href="/recruit"><img class="pt-2 photo" alt="" src="<?php echo get_stylesheet_directory_uri(); ?>/images/staff-topage.png"></a> </div>
+        <div class="staff-list d-none"> <a class="w100" href="/recruit"><img loading="lazy" decoding="async" class="pt-2 photo" alt="" src="<?php echo get_stylesheet_directory_uri(); ?>/images/staff-topage.png"></a> </div>
       </div>
     </section>
     <!--　home-staff　▲▲▲スタッフ紹介▲▲▲--> 
@@ -283,4 +303,7 @@ $('.posts .post.style-voice').addClass('col-12 col-sm-6 col-lg-4');
 <div class="container">
   <?php get_template_part('include', 'zeh'); ?>
 </div>
-<?php get_footer(); ?>
+<?php
+remove_filter( 'wp_get_attachment_image_attributes', $hublog_lower_images, 99 );
+get_footer();
+?>
