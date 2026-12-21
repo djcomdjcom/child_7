@@ -768,7 +768,56 @@ function stop_comment_reply_js_queue() {
 }
 add_action( 'wp_footer', 'stop_comment_reply_js_queue' );
 
-kana
+
+// プロフィールに任意のフィールドを追加するサンプル
+function add_profile_sample_fields( $user ) {
+    ?>
+<div style="background: #fff; padding: 1em;">
+<h2>
+  <?php _e( 'スタッフ紹介ページ表示項目（上位版）' ); ?>
+</h2>
+<table class="form-table">
+  <tr>
+    <th><label for="message">
+        <?php _e( '「メッセージ」「こんな人」' ); ?>
+      </label>
+      <br>
+      <small>プロフィールページのヘッダ見出し</small></th>
+    <td><textarea name="message" id="message" cols="30" rows="5" placeholder="<?php _e( '（例）&#13;自分自身が働く喜びを感じながら、&#13;“働く喜び”が感じられる人と家を&#13;つくりたい' ); ?>"><?php echo esc_attr( get_the_author_meta( 'message', $user->ID ) ); ?></textarea></td>
+  </tr>
+  <tr>
+    <th><label for="skills">
+        <?php _e( 'スキル・できること' ); ?>
+      </label>
+      <br>
+      <small>項目ごとに改行</small></th>
+    <td><textarea name="skills" id="skills" cols="30" rows="5" placeholder="<?php _e( '（例）&#13;建築設計&#13;商品開発&#13;建築コンサルティング' ); ?>"><?php echo esc_attr( get_the_author_meta( 'skills', $user->ID ) ); ?></textarea></td>
+  </tr>
+  <tr>
+    <th><label for="credentials">
+        <?php _e( '所有資格' ); ?>
+      </label>
+      <br>
+      <small>項目ごとに改行</small></th>
+    <td><textarea name="credentials" id="credentials" cols="30" rows="5" placeholder="<?php _e( '（例）&#13;一級建築士&#13;１級建築施工管理技士&#13;宅地建物取引士' ); ?>"><?php echo esc_attr( get_the_author_meta( 'credentials', $user->ID ) ); ?></textarea></td>
+  </tr>
+  <tr>
+    <th><label for="text-sample">
+        <?php _e( 'テキスト' ); ?>
+      </label></th>
+    <td><input type="text" name="text-sample" id="text-sample" value="<?php echo esc_attr( get_the_author_meta( 'text-sample', $user->ID ) ); ?>" class="regular-text" placeholder="<?php _e( 'テキストフィールドのサンプル' ); ?>" /></td>
+  </tr>
+  <tr>
+    <th><label for="select-sample">
+        <?php _e('セレクト' ); ?>
+      </label></th>
+    <td><select name="select-sample" id="select-sample">
+        <option value="">選択</option>
+        <option value="A" <?php selected( get_user_meta( $user->ID, 'select-sample', true ), 'A' ); ?>>A</option>
+        <option value="B" <?php selected( get_user_meta( $user->ID, 'select-sample', true ), 'B' ); ?>>B</option>
+        <option value="C" <?php selected( get_user_meta( $user->ID, 'select-sample', true ), 'C' ); ?>>C</option>
+      </select></td>
+  </tr>
   <tr>
     <th><?php _e( 'チェックボックス' ); ?></th>
     <td><label>
@@ -846,3 +895,126 @@ function remove_editor_permissions() {
     $role->remove_cap('manage_categories');
 }
 add_action('admin_init', 'remove_editor_permissions');
+
+/* 下層はテーマ従来の指定、トップは端末の日本語フォントを使う。 */
+add_action( 'wp_enqueue_scripts', static function () {
+    if ( ! is_front_page() ) {
+        wp_enqueue_style( 'child7-japanese-fonts', get_stylesheet_directory_uri() . '/css/font.css', array(), null );
+    }
+} );
+
+add_action( 'wp_head', static function () {
+    if ( ! is_front_page() ) {
+        return;
+    }
+    ?>
+<style id="child7-home-fonts">
+@font-face {
+    font-family: "Child7 Local Gothic";
+    src: local("NotoSansCJKjp-Regular"), local("NotoSansJP-Regular"), local("Noto Sans JP"),
+         local("HiraginoSans-W3"), local("HiraKakuProN-W3"), local("YuGothic-Regular"),
+         local("Yu Gothic"), local("Meiryo"), local("IPAexGothic"), local("IPAPGothic");
+    font-weight: 400;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Child7 Local Mincho";
+    src: local("HiraMinProN-W3"), local("Hiragino Mincho ProN W3"), local("ヒラギノ明朝 ProN W3"),
+         local("YuMincho-Regular"), local("Yu Mincho Regular"), local("游明朝 Regular"),
+         local("NotoSerifCJKjp-Regular"), local("NotoSerifJP-Regular"), local("Noto Serif JP"),
+         local("SourceHanSerifJP-Regular"), local("IPAexMincho"), local("IPAPMincho"), local("IPAMincho"),
+         local("MS-PMincho"), local("MS PMincho");
+    font-weight: 400;
+    font-display: swap;
+}
+:root.child7-web-gothic { --child7-gothic-fallback: "Noto Sans JP"; }
+:root.child7-web-mincho { --child7-mincho-fallback: "Noto Serif JP"; }
+html body.home {
+    font-family: "Noto Sans CJK JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+                 "Yu Gothic", YuGothic, Meiryo, "IPAexGothic", "Child7 Local Gothic",
+                 var(--child7-gothic-fallback, sans-serif), sans-serif;
+    --font_serif: "Hiragino Mincho ProN", "ヒラギノ明朝 ProN", "Yu Mincho", YuMincho, "游明朝",
+                  "Noto Serif CJK JP", "Source Han Serif JP", "IPAexMincho", "IPAPMincho",
+                  "IPAMincho", "MS PMincho", "Child7 Local Mincho", var(--child7-mincho-fallback, serif), serif;
+}
+</style>
+<script>
+(function (d) {
+    var gothic = false;
+    var mincho = false;
+    var letters = ['あ', '永', '家', '木'];
+
+    function bounds(ctx, family) {
+        ctx.font = '64px ' + family;
+        return letters.map(function (letter) {
+            var m = ctx.measureText(letter);
+            return [m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
+                    m.actualBoundingBoxAscent + m.actualBoundingBoxDescent];
+        });
+    }
+    function differ(a, b) {
+        return Math.abs(a[0] - b[0]) >= 1 || Math.abs(a[1] - b[1]) >= 1;
+    }
+    function hasGlyphs(boxes) {
+        return boxes.some(function (box) { return differ(box, boxes[0]); });
+    }
+    // 端末の標準書体が日本語を描けるか、明朝とゴシックを描き分けられるかを調べる。
+    try {
+        var canvas = d.createElement('canvas');
+        canvas.lang = 'ja';
+        var ctx = canvas.getContext('2d');
+        if (ctx) {
+            var sans = bounds(ctx, 'sans-serif');
+            var serif = bounds(ctx, 'serif');
+            gothic = hasGlyphs(sans);
+            mincho = hasGlyphs(serif) && serif.filter(function (box, i) {
+                return differ(box, sans[i]);
+            }).length >= 2;
+        }
+    } catch (error) { /* 標準書体を判定できなければ、名前で確認する。 */ }
+    if (gothic && mincho) return;
+
+    function loadMissing(hasGothic, hasMincho) {
+        var families = [];
+        if (!hasGothic) {
+            d.documentElement.classList.add('child7-web-gothic');
+            families.push('family=Noto+Sans+JP:wght@400;500;700');
+        }
+        if (!hasMincho) {
+            d.documentElement.classList.add('child7-web-mincho');
+            families.push('family=Noto+Serif+JP:wght@300;700');
+        }
+        if (families.length) {
+            var link = d.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/css2?' + families.join('&') + '&display=swap';
+            d.head.appendChild(link);
+        }
+    }
+
+    if (!d.fonts || typeof d.fonts.load !== 'function' || typeof Promise === 'undefined') {
+        loadMissing(gothic, mincho);
+        return;
+    }
+    function localAvailable(genericAvailable, name) {
+        if (genericAvailable) return true;
+        try {
+            return d.fonts.load('400 16px "' + name + '"', '家').then(function (faces) {
+                return faces.length > 0;
+            }, function () { return false; });
+        } catch (error) {
+            return false;
+        }
+    }
+    Promise.all([localAvailable(gothic, 'Child7 Local Gothic'),
+                 localAvailable(mincho, 'Child7 Local Mincho')]).then(function (available) {
+        loadMissing(available[0], available[1]);
+    });
+})(document);
+</script>
+<noscript>
+<link rel="stylesheet" href="<?php echo esc_url( get_stylesheet_directory_uri() . '/css/font.css' ); ?>">
+<style>:root { --child7-gothic-fallback: "Noto Sans JP"; --child7-mincho-fallback: "Noto Serif JP"; }</style>
+</noscript>
+    <?php
+}, 99 );
