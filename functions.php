@@ -896,19 +896,10 @@ function remove_editor_permissions() {
 }
 add_action('admin_init', 'remove_editor_permissions');
 
-/* 下層はテーマ従来の指定、トップは端末の日本語フォントを使う。 */
-add_action( 'wp_enqueue_scripts', static function () {
-    if ( ! is_front_page() ) {
-        wp_enqueue_style( 'child7-japanese-fonts', get_stylesheet_directory_uri() . '/css/font.css', array(), null );
-    }
-} );
-
+/* 全ページで端末の日本語フォントを優先し、不足する書体だけ補う。 */
 add_action( 'wp_head', static function () {
-    if ( ! is_front_page() ) {
-        return;
-    }
     ?>
-<style id="child7-home-fonts">
+<style id="child7-site-fonts">
 @font-face {
     font-family: "Child7 Local Gothic";
     src: local("NotoSansCJKjp-Regular"), local("NotoSansJP-Regular"), local("Noto Sans JP"),
@@ -929,7 +920,7 @@ add_action( 'wp_head', static function () {
 }
 :root.child7-web-gothic { --child7-gothic-fallback: "Noto Sans JP"; }
 :root.child7-web-mincho { --child7-mincho-fallback: "Noto Serif JP"; }
-html body.home {
+:root body {
     font-family: "Noto Sans CJK JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
                  "Yu Gothic", YuGothic, Meiryo, "IPAexGothic", "Child7 Local Gothic",
                  var(--child7-gothic-fallback, sans-serif), sans-serif;
