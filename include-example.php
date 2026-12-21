@@ -10,15 +10,21 @@ $args = array(
 $the_query = new WP_Query( $args );
 if ( $the_query->have_posts() ):
   ?>
+<?php // 他のテンプレートでこのパーツを単独利用する場合の読み込み。 ?>
+<?php if ( ! wp_style_is( 'hublog-child-slick-theme', 'done' ) ) : ?>
 <link rel="stylesheet" type="text/css" href="<?php bloginfo('stylesheet_directory'); ?>/js/slick/slick.css" media="screen">
 <link rel="stylesheet" type="text/css" href="<?php bloginfo('stylesheet_directory'); ?>/js/slick/slick-theme.css" media="screen">
-<script src="<?php bloginfo('stylesheet_directory'); ?>/js/slick/slick.min.js"></script> 
+<?php endif; ?>
+<?php if ( ! wp_script_is( 'hublog-child-slick', 'enqueued' ) && ! wp_script_is( 'hublog-child-slick', 'done' ) ) : ?>
+<script defer src="<?php bloginfo('stylesheet_directory'); ?>/js/slick/slick.min.js"></script>
+<?php endif; ?>
 <script>
 	
 	
 jQuery(function($){
 
-	$('.multiple-items').slick({
+    if (typeof $.fn.slick !== 'function') return;
+    $('#home-example .multiple-items').not('.slick-initialized').slick({
 	infinite: true,
 	slidesToShow: 4,
 	dots:false,
@@ -60,7 +66,17 @@ jQuery(function($){
 <a class="to_index grid pr-3 pr-xl-0 " href="/example/" title="注文住宅施工事例一覧ページヘのリンク">一覧</a>
 </header>
 <div class="multiple-items owl-theme posts py-3 block">
-  <?php while ( $the_query->have_posts() ) : $the_query->the_post(); ?>
+  <?php
+  // 施工事例の表示列数に合わせて、カードより大きすぎる画像の取得を抑える。
+  $hublog_example_sizes = static function ( $attr ) {
+      if ( ! empty( $attr['srcset'] ) && ! isset( $attr['data-srcset'] ) ) {
+          $attr['sizes'] = '(max-width: 586px) 100vw, (max-width: 991px) 50vw, (max-width: 1399px) 34vw, 25vw';
+      }
+      return $attr;
+  };
+  add_filter( 'wp_get_attachment_image_attributes', $hublog_example_sizes, 20 );
+  while ( $the_query->have_posts() ) : $the_query->the_post();
+  ?>
   <div id="post-<?php the_ID(); ?>" class="clearfix style-home-example post linkarea mx-2">
     <?php if ( is_new( WHATSNEW_TTL ) ) : ?>
     <span title="新着" class="tmb-icon new">NEW</span>
@@ -88,7 +104,10 @@ jQuery(function($){
     <?php edit_post_link(__('Edit'), ''); ?>
   </div>
   <!--post-->
-  <?php endwhile; ?>
+  <?php
+  endwhile;
+  remove_filter( 'wp_get_attachment_image_attributes', $hublog_example_sizes, 20 );
+  ?>
 </div>
 </section>
 <!--home-event-->
