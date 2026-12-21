@@ -5,224 +5,44 @@
  * @テーマ名 hublog
  * トップページ用スライドショーパーツ
  */
+global $post;
+
+$my_posts = get_posts( array(
+    'post_type' => 'slideimage',
+    'posts_per_page' => 5,
+    'orderby' => 'date',
+    'order' => 'ASC'
+) );
+
+if ( empty( $my_posts ) ) {
+    return;
+}
 ?>
 
+<?php // 他のテンプレートでこのパーツを単独利用する場合の読み込み。 ?>
+<?php if ( ! wp_style_is( 'hublog-child-slick-theme', 'done' ) ) : ?>
 <link rel="stylesheet" type="text/css" href="<?php bloginfo('stylesheet_directory'); ?>/js/slick/slick.css" media="screen" />
 <link rel="stylesheet" type="text/css" href="<?php bloginfo('stylesheet_directory'); ?>/js/slick/slick-theme.css" media="screen" />
-<script src="<?php bloginfo('stylesheet_directory'); ?>/js/slick/slick.min.js"></script>
-
-<script>
-jQuery(function($){
-
-  const $slider = $(".slider-wrap");
-  const $slideshow = $("#slideshow");
-
-  if (!$slider.length) {
-    return;
-  }
-
-  let sliderShown = false;
-
-  function startFadeIn() {
-    // 二重実行防止
-    if (sliderShown) {
-      return;
-    }
-    sliderShown = true;
-
-    // まず「画像準備完了」状態を付与
-    $slideshow.addClass("is-image-ready");
-
-    // ブラウザに opacity:0 の状態を確実に認識させてからフェード開始
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
-        setTimeout(function() {
-
-          // フェード開始
-          $slideshow.addClass("is-image-fadein");
-
-          // 1枚目にズームアニメーション付与
-          $('.slick-slide[data-slick-index="0"] img.wp-post-image')
-            .addClass("slick-animation");
-
-        }, 80);
-      });
-    });
-  }
-
-  function waitFirstImageAndShow() {
-    const firstImg = $slider.find('.slick-slide[data-slick-index="0"] img.wp-post-image').get(0);
-
-    if (!firstImg) {
-      startFadeIn();
-      return;
-    }
-
-    function decodeAndShow() {
-      // 画像の描画準備ができてから表示
-      if (firstImg.decode) {
-        firstImg.decode()
-          .then(function() {
-            startFadeIn();
-          })
-          .catch(function() {
-            startFadeIn();
-          });
-      } else {
-        startFadeIn();
-      }
-    }
-
-    // すでに読み込み済みの場合
-    if (firstImg.complete && firstImg.naturalWidth > 0) {
-      decodeAndShow();
-      return;
-    }
-
-    // まだ読み込み中の場合
-    $(firstImg).one("load", function() {
-      decodeAndShow();
-    });
-
-    // 画像エラーでもloaderを止める
-    $(firstImg).one("error", function() {
-      startFadeIn();
-    });
-
-    // 念のため最大2.5秒で表示
-    setTimeout(function() {
-      startFadeIn();
-    }, 2500);
-  }
-
-  $slider
-    .on("init", function () {
-      waitFirstImageAndShow();
-    })
-    .slick({
-      autoplay: true,
-      infinite: true,
-      fade: true,
-      slidesToShow: 1,
-      slidesToScroll: 1,
-      arrows: false,
-      dots: true,
-      speed: 1000,
-      autoplaySpeed: 4000,
-      pauseOnFocus: false,
-      pauseOnHover: false
-    })
-    .on({
-      beforeChange: function (event, slick, currentSlide, nextSlide) {
-        $(".slick-slide img.wp-post-image", this)
-          .eq(nextSlide)
-          .addClass("slick-animation");
-
-        $(".slick-slide img.wp-post-image", this)
-          .eq(currentSlide)
-          .addClass("stop-animation");
-      },
-      afterChange: function () {
-        $(".stop-animation", this)
-          .removeClass("stop-animation slick-animation");
-      }
-    });
-
-});
-</script>
-
-<div class="slick-slider hublogslider" id="slideshow">
-    <div class="center-item slider-wrap posts">
-        <?php
-        global $post;
-
-        $my_posts = get_posts( array(
-            'post_type' => 'slideimage',
-            'posts_per_page' => 5,
-            'orderby' => 'date',
-            'order' => 'ASC'
-        ) );
-
-        if ( empty( $my_posts ) ) {
-            return;
-        }
-
-
-        $slide_count = 0;
-
-        foreach ( $my_posts as $post ):
-            setup_postdata( $post );
-        $slide_count++;
-
-        $post_title = get_the_title();
-        $slide_url = post_custom( 'slide_url' );
-        $slide_target = get_post_meta( get_the_ID(), 'slide_target', true );
-
-        $img_attr = array(
-            'alt' => $post_title,
-            'title' => $post_title,
-            /*
-             * スマホ縦画面では object-fit: cover により画像が高さ基準で拡大されます。
-             * sizes="100vw" のままだとブラウザが小さめの srcset 画像を選びやすく、
-             * ヒーロー表示時に引き伸ばされてぼやけるため、スマホ時は実描画幅に近い値を指定します。
-             */
-            'sizes' => '(max-width: 767px) 150vh, 100vw'
-        );
-
-        // 1枚目は優先読み込み、2枚目以降は遅延読み込み
-        if ( $slide_count === 1 ) {
-            $img_attr[ 'loading' ] = 'eager';
-            $img_attr[ 'fetchpriority' ] = 'high';
-        } else {
-            $img_attr[ 'loading' ] = 'lazy';
-            $img_attr[ 'fetchpriority' ] = 'low';
-        }
-        ?>
-        <?php if ( $slide_url ) : ?>
-        <a class="post slide-attachment" href="<?php echo esc_url( $slide_url ); ?>" title="<?php echo esc_attr( $post_title ); ?>"<?php if ( $slide_target == 1 ) : ?> target="_blank" rel="noopener"<?php endif; ?>>
-        <?php else : ?>
-        <span class="post slide-attachment" title="<?php echo esc_attr( $post_title ); ?>">
-        <?php endif; ?>
-        <?php
-        /*
-         * スライダー専用サイズを使いつつ、sizes属性でブラウザのsrcset選択を調整します。
-         * さらに荒さが残る場合は、functions.php側でスマホ専用/高解像度の画像サイズ追加を検討します。
-         */
-        if ( has_post_thumbnail() ) {
-            the_post_thumbnail( 'larhublog_slider_pcge', $img_attr );
-        }
-        ?>
-        <?php if ( post_custom( 'slideimage_filter_css' ) ) : ?>
-        <span class="color_filter" style="<?php echo esc_attr( SCF::get( 'slideimage_filter_css' ) ); ?>"></span>
-        <?php endif; ?>
-        <div class="slide-text">
-            <div class="slide-text_title mincho">
-                <?php the_title(); ?>
-            </div>
-            <?php the_content(); ?>
-        </div>
-        <?php if ( $slide_url ) : ?>
-        </a>
-        <?php else : ?>
-        </span>
-        <?php endif; ?>
-        <?php endforeach; ?>
-        <?php wp_reset_postdata(); ?>
-    </div></div>
-
-<?php if ( is_user_logged_in() ) : ?>
-  <div class="edit_slider billboard">
-    <a target="_blank" href="/wp-admin/edit.php?post_type=slideimage">スライドショーを編集</a>
-  </div>
+<?php endif; ?>
+<?php if ( ! wp_script_is( 'hublog-child-slick', 'enqueued' ) && ! wp_script_is( 'hublog-child-slick', 'done' ) ) : ?>
+<script defer src="<?php bloginfo('stylesheet_directory'); ?>/js/slick/slick.min.js"></script>
 <?php endif; ?>
 
 <style>
+/* 初期化前や JavaScript が使えない場合も先頭の写真とリンクを表示。 */
+#slideshow > .slider-wrap:not(.slick-initialized) > .slide-attachment:first-child {
+  display: block;
+}
+#slideshow > .slider-wrap:not(.slick-initialized) > .slide-attachment ~ .slide-attachment {
+  display: none;
+}
+
 /* Slick標準のローディング表示を無効化 */
-.slick-loading .slick-list {
+#slideshow .slick-loading .slick-list {
   background: none !important;
 }
 
-.slick-loading .slick-track {
+#slideshow .slick-loading .slick-track {
   visibility: visible !important;
 }
 
@@ -230,7 +50,7 @@ jQuery(function($){
   position: relative;
   background: #f7f5f2;
   overflow: hidden;
-    height: 70vh;
+  height: 70vh;
 }
 
 #home-slider .edit_slider.billboard {
@@ -268,58 +88,13 @@ jQuery(function($){
   overflow: hidden;
 }
 
-/* 画像は最初は透明 */
+/* 写真自体は隠さず、切り替え時のフェードは Slick に任せる。 */
 .post.slide-attachment img.wp-post-image {
+  display: block;
   width: 100%;
-  height: 100%;
+  height: inherit !important;
   object-fit: cover;
-  opacity: 0;
-  transition: opacity 1.2s ease;
-  will-change: opacity;
-    axpect-raito:1 / 5;
-    height: inherit !important;
-}
-
-/* 表示中のスライド画像だけフェード表示 */
-#slideshow.is-image-fadein .slick-current .post.slide-attachment img.wp-post-image,
-#slideshow.is-image-fadein .slick-current.post.slide-attachment img.wp-post-image {
   opacity: 1;
-}
-
-/* Slick初期化前の直下画像にも対応 */
-#slideshow.is-image-fadein .slider-wrap > .post.slide-attachment:first-child img.wp-post-image {
-  opacity: 1;
-}
-
-/* ヒーロー内loader */
-#slideshow::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 28px;
-  height: 28px;
-  margin-left: -14px;
-  margin-top: -14px;
-  border: 3px solid rgba(50, 25, 14, .15);
-  border-top-color: rgba(50, 25, 14, .55);
-  border-radius: 50%;
-  animation: hublogSliderLoading .8s linear infinite;
-  z-index: 4;
-  opacity: 1;
-  transition: opacity .4s ease;
-  pointer-events: none;
-}
-
-/* 画像フェード開始後にloaderを消す */
-#slideshow.is-image-fadein::after {
-  opacity: 0;
-}
-
-@keyframes hublogSliderLoading {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .color_filter {
@@ -373,7 +148,9 @@ jQuery(function($){
     width: auto;
     max-width: none !important;
     position: absolute;
-    left: 50vw;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
   }
 
   @keyframes fadezoom2 {
@@ -444,3 +221,121 @@ right:0;
 	
 }
 </style>
+
+<div class="slick-slider hublogslider" id="slideshow">
+    <div class="center-item slider-wrap posts">
+        <?php
+        $slide_count = 0;
+
+        foreach ( $my_posts as $post ):
+            setup_postdata( $post );
+        $slide_count++;
+
+        $post_title = get_the_title();
+        $slide_url = post_custom( 'slide_url' );
+        $slide_target = get_post_meta( get_the_ID(), 'slide_target', true );
+
+        $img_attr = array(
+            'alt' => $post_title,
+            'title' => $post_title,
+            /*
+             * スマホ縦画面では object-fit: cover により画像が高さ基準で拡大されます。
+             * sizes="100vw" のままだとブラウザが小さめの srcset 画像を選びやすく、
+             * ヒーロー表示時に引き伸ばされてぼやけるため、スマホ時は実描画幅に近い値を指定します。
+             */
+            'sizes' => '(max-width: 767px) 150vh, 100vw'
+        );
+
+        // 1枚目は優先読み込み、2枚目以降は遅延読み込み
+        if ( $slide_count === 1 ) {
+            $img_attr[ 'loading' ] = 'eager';
+            $img_attr[ 'fetchpriority' ] = 'high';
+            // EWWW の遅延処理から先頭だけを外し、HTML の srcset をそのまま使う。
+            $img_attr[ 'data-skip-lazy' ] = '1';
+        } else {
+            $img_attr[ 'loading' ] = 'lazy';
+            $img_attr[ 'fetchpriority' ] = 'low';
+        }
+        ?>
+        <?php if ( $slide_url ) : ?>
+        <a class="post slide-attachment" href="<?php echo esc_url( $slide_url ); ?>" title="<?php echo esc_attr( $post_title ); ?>"<?php if ( $slide_target == 1 ) : ?> target="_blank" rel="noopener"<?php endif; ?>>
+        <?php else : ?>
+        <span class="post slide-attachment" title="<?php echo esc_attr( $post_title ); ?>">
+        <?php endif; ?>
+        <?php
+        /*
+         * スライダー専用サイズを使いつつ、sizes属性でブラウザのsrcset選択を調整します。
+         * さらに荒さが残る場合は、functions.php側でスマホ専用/高解像度の画像サイズ追加を検討します。
+         */
+        if ( has_post_thumbnail() ) {
+            the_post_thumbnail( 'larhublog_slider_pcge', $img_attr );
+        }
+        ?>
+        <?php if ( post_custom( 'slideimage_filter_css' ) ) : ?>
+        <span class="color_filter" style="<?php echo esc_attr( SCF::get( 'slideimage_filter_css' ) ); ?>"></span>
+        <?php endif; ?>
+        <div class="slide-text">
+            <div class="slide-text_title mincho">
+                <?php the_title(); ?>
+            </div>
+            <?php the_content(); ?>
+        </div>
+        <?php if ( $slide_url ) : ?>
+        </a>
+        <?php else : ?>
+        </span>
+        <?php endif; ?>
+        <?php endforeach; ?>
+        <?php wp_reset_postdata(); ?>
+    </div></div>
+
+<?php if ( is_user_logged_in() ) : ?>
+  <div class="edit_slider billboard">
+    <a target="_blank" href="/wp-admin/edit.php?post_type=slideimage">スライドショーを編集</a>
+  </div>
+<?php endif; ?>
+
+<script>
+jQuery(function($) {
+  const $slideshow = $('#slideshow.hublogslider');
+  const $slider = $slideshow.children('.slider-wrap');
+  if (!$slider.length || typeof $.fn.slick !== 'function') return;
+
+  function start() {
+    if ($slider.hasClass('slick-initialized')) return;
+    $slider
+      .on('init', function () {
+        $slideshow.addClass('is-image-ready is-image-fadein');
+        $(this).find('.slick-current img.wp-post-image').addClass('slick-animation');
+      })
+      .on('beforeChange', function (event, slick, current, next) {
+        slick.$slides.eq(next).find('img.wp-post-image').addClass('slick-animation');
+        slick.$slides.eq(current).find('img.wp-post-image').addClass('stop-animation');
+      })
+      .on('afterChange', function () {
+        $(this).find('.stop-animation').removeClass('stop-animation slick-animation');
+      })
+      .slick({
+        autoplay: true,
+        infinite: true,
+        fade: true,
+        slidesToShow: 1,
+        slidesToScroll: 1,
+        arrows: false,
+        dots: true,
+        speed: 1000,
+        autoplaySpeed: 4000,
+        pauseOnFocus: false,
+        pauseOnHover: false
+      });
+  }
+
+  // 1枚目はそのまま描画し、読み込み後に自動再生を始める。画像エラー時も後続を表示。
+  const first = $slider.children('.slide-attachment').first().find('img.wp-post-image').get(0);
+  if (first && !first.complete) {
+    $(first).one('load error', start);
+  } else {
+    start();
+  }
+});
+</script>
